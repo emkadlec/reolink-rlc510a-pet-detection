@@ -2,7 +2,7 @@
 
 This project exposes an experimental dog and cat detection option on the original RLC-510A with hardware `IPC_523128M5MP`. The Python script builds the modified image on your computer from an official download.
 
-**Test status:** The modified image was installed, the experimental option appeared, and Home Assistant exposed a **Pet** sensor. Repeatable animal classification by the camera is pending. Apple Home classified a cat in a recorded event, while Reolink Playback labeled the clip as general motion. A controlled test will check the camera's **Pet** sensor and the Reolink event label against the same clip.
+**Test status:** The modified image exposed the experimental option and the Reolink **Pet** sensor. Home Assistant logged **Detected** and **Clear** for two events that Apple Home also classified as animals. Reolink Playback labeled the clips as general motion while **Pet** was disabled in the recording schedule. A pet-tagged Reolink clip after enabling that setting is still to be verified.
 
 ## Use at your own risk
 
@@ -51,12 +51,35 @@ The patcher removes one redundant newline to preserve the XML's byte length. It 
 
 1. Use a wired LAN connection and stable power. Save the settings you would need to reconfigure the camera. A failed firmware update can make the camera unusable. Test this unofficial modification on a device you can afford to replace.
 2. In the camera's web interface or Reolink Client, select the generated `.pak` in the manual firmware upgrade screen. Let the camera finish updating and restart. Follow [Reolink's manual update guide](https://support.reolink.com/articles/34817575507481-How-to-Manually-Update-Firmware-for-Reolink-Devices/) for the menu in your client.
-3. Find and enable **Pet Detection** under the camera's experimental features. If you want Reolink push notifications, enable the pet event type in the camera's notification settings.
+3. Find and enable **Pet Detection** under the camera's experimental features. Follow the [Reolink app settings below](#enable-pet-recordings-and-push-alerts-in-the-reolink-app) to get pet-tagged recordings and push alerts.
 4. Test with a real dog or cat in view and note the event time. In Home Assistant, open the Reolink device and compare the history of the **Pet** and **Motion** binary sensors. Look for a **Pet** detection and clear transition around that event. In Reolink Playback, inspect the label on the same clip. Apple Home's classification can come from the home hub's own video analysis.
 
 The `952` in the output filename distinguishes the modified PAK. The firmware version displayed by the camera can still be `v3.1.0.951_24022167` because the patch leaves the embedded version unchanged.
 
 If the camera still starts and you want to restore the stock image, use the saved official package for your exact hardware and consult [Reolink's downgrade guide](https://support.reolink.com/articles/16309488405657-How-to-Downgrade-Firmware-for-Cameras-or-NVRs/). If the updater declines the stock package or the camera will not boot, contact Reolink support. Recovery from a failed flash was not tested.
+
+### Enable Pet recordings and push alerts in the Reolink app
+
+To get both pet-tagged clips and phone alerts, select **Pet** (sometimes labeled **Animal**) in **Detection Type** in both schedules. Open the camera's settings in the Reolink app.
+
+| What you want | Where to enable Pet / Animal |
+| --- | --- |
+| Pet-tagged recordings in Reolink Playback | **Camera Recording → Motion Recording Schedule → Detection Type**. Turn on Camera Recording, select **Pet / Animal**, and save. |
+| Reolink push alerts on your phone | **Push Notifications → Schedule → Detection Type**. Turn on Push Notifications, select **Pet / Animal**, and save. |
+
+Check that both schedules cover the hours you want. If the recording schedule is set to **Any Motion** only, the camera can report a Pet event in Home Assistant while Reolink Playback labels the clip as general motion. Check the label on a new clip after saving the change.
+
+[Reolink recording schedule guide](https://support.reolink.com/articles/360003592694-How-to-Set-up-Record-Schedule-for-Reolink-Cameras-via-Reolink-App/) · [Reolink push notification guide](https://support.reolink.com/articles/360004189214-How-to-Enable-Push-Notifications-on-iOS-and-Android-Phones/)
+
+## Home Assistant screenshots
+
+Home Assistant Activity shows separate **Pet** and **Motion** events. The Pet sensor changes to **Detected** and then **Clear**.
+
+![Home Assistant Activity showing Pet and Motion detection and clear events](docs/images/ha-pet-activity.png)
+
+The Reolink device page shows the tested hardware revision, the **Pet** sensor and the **AI pet sensitivity** control.
+
+![Home Assistant device page showing the RLC-510A, its hardware revision, the Pet sensor, and pet sensitivity](docs/images/ha-pet-device.png)
 
 ## Reproduce the modification with AI
 
