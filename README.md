@@ -19,6 +19,16 @@ This project enables the built-in experimental dog and cat detector on the origi
 
 Check the hardware version in the camera's device information. The RLC-510A name covers several hardware revisions. `IPC_523128M5MP_V2`, `IPC_MS1NA45MP`, the RLC-520A, and all other firmware builds are outside the tested scope. The script requires the exact stock PAK hash above.
 
+## What the patch changes
+
+| Location | Field | Stock firmware | Modified firmware |
+| --- | --- | --- | --- |
+| Application filesystem → `/mnt/app/dvr.xml` | `ai_type` on the root XML element | `ai_type="7"` (`0x07`) | `ai_type="23"` (`0x17`) |
+
+`ai_type` is a bitmask. The patch sets the `0x10` bit for experimental dog and cat detection and preserves the existing bits (`0x07 | 0x10 = 0x17`). The change enables the detector already present in this firmware build.
+
+The patcher removes one redundant newline to preserve the XML's byte length. It recompresses the two LZO-compressed UBIFS blocks that hold the file at their original lengths and updates their CRC32 checksums and the outer PAK CRC32. These are the only binary changes.
+
 ## Build the modified PAK
 
 1. Download `v3.1.0.951_24022167` for `RLC-510A` and `IPC_523128M5MP` from [Reolink's firmware downloads](https://support.reolink.com/c/rlc-510a-rlc-520a/). Extract the `.pak` from the official ZIP and keep a copy for recovery.
@@ -51,8 +61,8 @@ If the camera still starts and you want to restore the stock image, use the save
 The AI-assisted investigation compared camera profiles and identified a likely feature flag. The script makes the resulting edit deterministically. No AI account is needed to run it.
 
 1. **Establish a baseline.** Keep the stock PAK, verify its hash against the table, and inspect its layout locally. Locate `/mnt/app/dvr.xml` in the UBIFS application filesystem. Verify that its root has `ai_type="7"`. Ask your AI coding assistant to examine the relevant profile fields. Treat any suggested flag as a hypothesis until validated on the camera.
-2. **Limit the change.** Set bit `0x10` in `ai_type`, taking it from `7` to `23`. Remove the redundant newline immediately before the final `/>` so the XML has the same byte length. Compare before and after as parsed XML and allow exactly one changed attribute. Leave the firmware executables and detection models in place.
-3. **Preserve the image layout.** The profile spans two LZO-compressed UBIFS data nodes. Use `patch_firmware.py` and its LZO modules to preserve both decompressed and compressed block lengths. Recompute the CRC32 for both data nodes, then the outer package CRC32. Keep all other bytes unchanged. The two data node offsets in the script are tied to the exact input hash.
+2. **Limit the change.** Apply the [configuration edit above](#what-the-patch-changes). Compare the parsed XML before and after and verify that only `ai_type` changed.
+3. **Preserve the image layout.** Use `patch_firmware.py` and its LZO modules to preserve the two data node lengths and recompute the checksums. The node offsets in the script apply to the stock PAK identified by the input hash.
 4. **Verify the rebuild.** Decode the rebuilt nodes, confirm the XML change, verify the checksums, and require the modified PAK SHA-256 from the table. Reject different input or output. Then test the result on the supported hardware before describing the feature as working.
 
 Example prompt for an AI coding assistant with local access to the stock PAK and this repository:
