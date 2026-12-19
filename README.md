@@ -1,6 +1,8 @@
 # Experimental pet detection on the Reolink RLC-510A
 
-This project enables the built-in experimental dog and cat detector on the original RLC-510A with hardware `IPC_523128M5MP`. The Python script builds the modified image on your computer from an official download. A real cat triggered the pet sensor in Home Assistant on the camera used for testing.
+This project exposes an experimental dog and cat detection option on the original RLC-510A with hardware `IPC_523128M5MP`. The Python script builds the modified image on your computer from an official download.
+
+**Test status:** The modified image was installed, the experimental option appeared, and Home Assistant exposed a **Pet** sensor. Repeatable animal classification by the camera is pending. Apple Home classified a cat in a recorded event, while Reolink Playback labeled the clip as general motion. A controlled test will check the camera's **Pet** sensor and the Reolink event label against the same clip.
 
 ## Use at your own risk
 
@@ -25,7 +27,7 @@ Check the hardware version in the camera's device information. The RLC-510A name
 | --- | --- | --- | --- |
 | Application filesystem → `/mnt/app/dvr.xml` | `ai_type` on the root XML element | `ai_type="7"` (`0x07`) | `ai_type="23"` (`0x17`) |
 
-`ai_type` is a bitmask. The patch sets the `0x10` bit for experimental dog and cat detection and preserves the existing bits (`0x07 | 0x10 = 0x17`). The change enables the detector already present in this firmware build.
+`ai_type` is a bitmask. The patch sets the `0x10` bit and preserves the existing bits (`0x07 | 0x10 = 0x17`). On the tested camera, this exposed the experimental pet detection option.
 
 The patcher removes one redundant newline to preserve the XML's byte length. It recompresses the two LZO-compressed UBIFS blocks that hold the file at their original lengths and updates their CRC32 checksums and the outer PAK CRC32. These are the only binary changes.
 
@@ -50,7 +52,7 @@ The patcher removes one redundant newline to preserve the XML's byte length. It 
 1. Use a wired LAN connection and stable power. Save the settings you would need to reconfigure the camera. A failed firmware update can make the camera unusable. Test this unofficial modification on a device you can afford to replace.
 2. In the camera's web interface or Reolink Client, select the generated `.pak` in the manual firmware upgrade screen. Let the camera finish updating and restart. Follow [Reolink's manual update guide](https://support.reolink.com/articles/34817575507481-How-to-Manually-Update-Firmware-for-Reolink-Devices/) for the menu in your client.
 3. Find and enable **Pet Detection** under the camera's experimental features. If you want Reolink push notifications, enable the pet event type in the camera's notification settings.
-4. Test with a real dog or cat in view. In Home Assistant, open the Reolink device and inspect its **Pet** binary sensor or its history. Confirm the sensor changes to detected and then clears. A successful flash and a visible Pet Sensitivity setting alone do not verify detection.
+4. Test with a real dog or cat in view and note the event time. In Home Assistant, open the Reolink device and compare the history of the **Pet** and **Motion** binary sensors. Look for a **Pet** detection and clear transition around that event. In Reolink Playback, inspect the label on the same clip. Apple Home's classification can come from the home hub's own video analysis.
 
 The `952` in the output filename distinguishes the modified PAK. The firmware version displayed by the camera can still be `v3.1.0.951_24022167` because the patch leaves the embedded version unchanged.
 
