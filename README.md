@@ -1,6 +1,10 @@
 # Experimental pet detection on the Reolink RLC-510A
 
-This project exposes an experimental dog and cat detection option on the original RLC-510A with hardware `IPC_523128M5MP`. The Python script builds the modified image on your computer from an official download.
+This project exposes an experimental dog and cat detection option on the original RLC-510A with hardware `IPC_523128M5MP`.
+
+For legal and redistribution reasons, I do not provide a prebuilt modified firmware image. Download the official Reolink package for your hardware and build the modified PAK locally. You can run the included Python patcher, or, if you prefer to avoid Python, the simplest starting point is to give a local AI coding assistant the [copy-and-paste prompt](#reproduce-the-modification-with-ai).
+
+**The filename matters during installation.** Use the [exact output filename tested on this camera](#exact-output-filename).
 
 ## Use at your own risk
 
@@ -51,20 +55,26 @@ The patcher removes one redundant newline to preserve the XML's byte length. It 
    python patch_firmware.py "IPC_523128M5MP.951_24022167.RLC-510A.OV05A10.5MP.REOLINK.pak"
    ```
 
-4. The script creates the file below alongside your input and prints its verified SHA-256. To write elsewhere, add `--output-dir` with a path to an existing directory. If you see an error, resolve it before proceeding.
+4. The script writes the verified PAK alongside your input and prints its SHA-256. To write elsewhere, pass `--output-dir` with an existing directory.
 
-   ```text
-   IPC_523128M5MP.952_24022167.RLC-510A.OV05A10.5MP.REOLINK.pak
-   ```
+## Exact output filename
+
+**Use this exact filename for the verified modified PAK in the Reolink manual updater. This applies to both the Python and AI workflows.**
+
+```text
+IPC_523128M5MP.952_24022167.RLC-510A.OV05A10.5MP.REOLINK.pak
+```
+
+Keep the original naming pattern and change only the `951` token in the stock filename to `952`. Preserve the hardware ID, date code, model, remaining suffix, and `.pak` extension. Upload the extracted `.pak` directly. Avoid labels such as `_pet`, `_patched`, or `_experimental` in the name submitted to the updater.
+
+Earlier update attempts returned **“Failed to recognize the file format”** and **“the selected package is identical with the current version.”** The filename above is the one used for the successful update on the tested camera. The embedded firmware version stays `v3.1.0.951_24022167`, so the camera can still show that version after installation.
 
 ## Install and test
 
 1. Use a wired LAN connection and stable power. Save the settings you would need to reconfigure the camera. A failed firmware update can make the camera unusable. Test this unofficial modification on a device you can afford to replace.
-2. In the camera's web interface or Reolink Client, select the generated `.pak` in the manual firmware upgrade screen. Let the camera finish updating and restart. Follow [Reolink's manual update guide](https://support.reolink.com/articles/34817575507481-How-to-Manually-Update-Firmware-for-Reolink-Devices/) for the menu in your client.
+2. In the camera's web interface or Reolink Client, select the generated `.pak` with the [exact output filename](#exact-output-filename) in the manual firmware upgrade screen. Let the camera finish updating and restart. Follow [Reolink's manual update guide](https://support.reolink.com/articles/34817575507481-How-to-Manually-Update-Firmware-for-Reolink-Devices/) for the menu in your client.
 3. Find and enable **Pet Detection** under the camera's experimental features. Follow the [Reolink app settings below](#enable-pet-recordings-and-push-alerts-in-the-reolink-app) to get pet-tagged recordings and push alerts.
 4. Test with a real dog or cat in view and note the event time. In Home Assistant, open the Reolink device and compare the history of the **Pet** and **Motion** binary sensors. Look for a **Pet** detection and clear transition around that event. In Reolink Playback, inspect the label on the same clip. Apple Home's classification can come from the home hub's own video analysis.
-
-The `952` in the output filename distinguishes the modified PAK. The firmware version displayed by the camera can still be `v3.1.0.951_24022167` because the patch leaves the embedded version unchanged.
 
 If the camera still starts and you want to restore the stock image, use the saved official package for your exact hardware and consult [Reolink's downgrade guide](https://support.reolink.com/articles/16309488405657-How-to-Downgrade-Firmware-for-Cameras-or-NVRs/). If the updater declines the stock package or the camera will not boot, contact Reolink support. Recovery from a failed flash was not tested.
 
@@ -93,16 +103,47 @@ The Reolink device page shows the tested hardware revision, the **Pet** sensor a
 
 ## Reproduce the modification with AI
 
-The AI-assisted investigation compared camera profiles and identified a likely feature flag. The script makes the resulting edit deterministically. No AI account is needed to run it.
+Download and extract the [exact stock PAK](#supported-firmware). Give an AI coding assistant local access to that file and this repository. If you prefer to avoid Python entirely, ask the assistant to reproduce the patch using local tools in another runtime. The Python source can serve as the reference for the binary layout, LZO blocks, and checksums. Use this prompt.
 
-1. **Establish a baseline.** Keep the stock PAK, verify its hash against the table, and inspect its layout locally. Locate `/mnt/app/dvr.xml` in the UBIFS application filesystem. Verify that its root has `ai_type="7"`. Ask your AI coding assistant to examine the relevant profile fields. Treat any suggested flag as a hypothesis until validated on the camera.
-2. **Limit the change.** Apply the [configuration edit above](#what-the-patch-changes). Compare the parsed XML before and after and verify that only `ai_type` changed.
-3. **Preserve the image layout.** Use `patch_firmware.py` and its LZO modules to preserve the two data node lengths and recompute the checksums. The node offsets in the script apply to the stock PAK identified by the input hash.
-4. **Verify the rebuild.** Decode the rebuilt nodes, confirm the XML change, verify the checksums, and require the modified PAK SHA-256 from the table. Reject different input or output. Then test the result on the supported hardware before describing the feature as working.
+```text
+Build the locally modified Reolink RLC-510A firmware for hardware IPC_523128M5MP.
+Work on local files. Keep the original PAK intact and leave installation to me.
+If Python is unavailable or I ask to avoid it, use another local runtime.
+Read patch_firmware.py, ubifs_lzo.py, and lzo_encode.py as the reference implementation.
 
-Example prompt for an AI coding assistant with local access to the stock PAK and this repository:
+1. Open the official stock input:
+   IPC_523128M5MP.951_24022167.RLC-510A.OV05A10.5MP.REOLINK.pak
+   Require this input SHA-256:
+   0f11d5cae82cde34819917ba5b99b978560409089b602652eb6176f09ed61d82
 
-> Inspect the stock Reolink RLC-510A PAK and verify its SHA-256 against the README. Use the existing parser and LZO modules to inspect `/mnt/app/dvr.xml`. Verify that changing its root `ai_type` from 7 to 23 sets only `0x10`. Reproduce the patch with identical XML length and identical compressed lengths in the two UBIFS data nodes. Verify that the only binary changes are within the two node payloads and their CRCs and the package CRC. Decode the result, compare the parsed XML and match the reference output SHA-256. Report which checks pass. Keep the vendor image local and stop if any check fails.
+2. Locate /mnt/app/dvr.xml inside the PAK's UBIFS application filesystem.
+   On the root XML element, change ai_type="7" to ai_type="23" (set bit 0x10).
+   Remove the single redundant newline immediately before the final '/>'
+   so the XML retains its exact original byte length.
+   Compare the parsed XML before and after. The only changed value must be ai_type.
+
+3. Rebuild the two LZO-compressed UBIFS data nodes at PAK offsets
+   0x1EC10B7 and 0x1EC18A7. Preserve their original offsets and their exact
+   uncompressed and compressed lengths. Recompute the two node CRC32
+   checksums and the outer PAK CRC32 using the reference implementation.
+   Preserve the embedded firmware version and every byte outside the two
+   node payloads and the three checksum fields.
+
+4. Decode the rebuilt nodes again and verify the XML, layout, and CRCs.
+   Require this exact output SHA-256:
+   9a91a9905bc664da3ab175a71d8d4ad1bf4ae633353188cbc367f2878a4dd749
+
+5. Save the verified output under this exact filename:
+   IPC_523128M5MP.952_24022167.RLC-510A.OV05A10.5MP.REOLINK.pak
+   Change only the 951 token in the stock basename to 952. Keep every other
+   part of the basename and the .pak extension. Save the PAK itself as a new
+   file. Report its exact filename, SHA-256, and the checks that passed.
+
+Stop and report any failed check or missing tool. Only save the final .pak
+after all checks pass.
+```
+
+Before uploading, compare both the hash and the [exact output filename](#exact-output-filename) with the reference above.
 
 ## Report a result
 
