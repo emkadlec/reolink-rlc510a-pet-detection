@@ -2,11 +2,21 @@
 
 This project exposes an experimental dog and cat detection option on the original RLC-510A with hardware `IPC_523128M5MP`. The Python script builds the modified image on your computer from an official download.
 
-**Test status:** The modified image exposed the experimental option and the Reolink **Pet** sensor. Home Assistant logged **Detected** and **Clear** for two events that Apple Home also classified as animals. Reolink Playback labeled the clips as general motion while **Pet** was disabled in the recording schedule. A pet-tagged Reolink clip after enabling that setting is still to be verified.
-
 ## Use at your own risk
 
 **Modifying, installing, or using this unofficial firmware is entirely at your own risk.** A failed update can make the camera unusable or cause loss of its settings. To the fullest extent permitted by applicable law, the repository author accepts no liability for any damage, loss of data or settings, interruption of service, or other consequences arising from the use of this guide, the patcher, or the modified firmware.
+
+## What you gain in each app
+
+The patch enables the experimental **Pet Detection** option on the camera. Once enabled, the camera can report a distinct pet event alongside general motion. Here is how that works in each app.
+
+| App | What you get and where the detection comes from | What we observed |
+| --- | --- | --- |
+| **Apple Home** | With HomeKit Secure Video (HKSV), the Apple home hub analyzes the video and can classify an event as an animal and send a notification. This classification can run independently of the camera's Pet event. | Apple Home classified two events as animals and delivered animal alerts during testing. |
+| **Home Assistant** | The Reolink integration exposes the camera's pet event as a **Pet** binary sensor (`binary_sensor.…_pet`). You can see its history and use it to trigger automations. | The sensor changed to **Detected**, then **Clear**, for both events. [See the screenshots](#home-assistant-screenshots). |
+| **Reolink app** | The app uses the camera's pet event for tagged recordings and phone alerts. Enable **Pet / Animal** under **Detection Type** separately in the [recording and push schedules](#enable-pet-recordings-and-push-alerts-in-the-reolink-app). | The matching clips appeared as **Motion** while Pet recording was disabled. A new Pet-tagged clip and a Reolink pet push alert after enabling the corresponding settings are still to be verified. |
+
+[Apple's HomeKit Secure Video guide](https://support.apple.com/en-sg/guide/iphone/iph7bc5df9d9/ios) · [Home Assistant's Reolink integration](https://www.home-assistant.io/integrations/reolink/)
 
 ## Supported firmware
 
