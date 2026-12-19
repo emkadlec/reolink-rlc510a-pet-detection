@@ -1,0 +1,4 @@
+*.pak
+*.PAK
+*.zip
+__pycache__/
